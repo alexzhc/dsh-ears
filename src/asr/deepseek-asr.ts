@@ -7,10 +7,18 @@ const MAX_AUDIO_BYTES = 8 * 1024 * 1024
 const MAX_RESPONSE_BYTES = 1 * 1024 * 1024
 const REQUEST_TIMEOUT_MS = 120_000
 
+export interface DeepSeekAsrAuthorization {
+  readonly endpoint: string
+  readonly headers: Readonly<Record<string, string>>
+  readonly reject?: () => Promise<void>
+}
+
 export interface DeepSeekAsrTranscriptionOptions {
   readonly audio: Uint8Array
   readonly credential: string
   readonly signal: AbortSignal
+  /** DSH authorization (DeepSeek account sign-in or API key), preferred over a raw credential. */
+  readonly authorization?: DeepSeekAsrAuthorization
 }
 
 /**
@@ -26,7 +34,8 @@ export async function transcribeDeepSeekAsr(options: DeepSeekAsrTranscriptionOpt
   if (options.audio.byteLength > MAX_AUDIO_BYTES) throw new EarsError(EARS_ERROR_CODES.asrAudioTooLarge, 'The recorded audio is too large for DeepSeek ASR')
   options.signal.throwIfAborted()
   const credential = options.credential.trim()
-  if (credential === '') throw new EarsError(EARS_ERROR_CODES.asrApiKeyNotConfigured, 'The DeepSeek ASR API key is not configured')
+  const authorization = options.authorization
+  if (authorization === undefined && credential === '') throw new EarsError(EARS_ERROR_CODES.asrApiKeyNotConfigured, 'The DeepSeek ASR API key is not configured')
 
   const form = new FormData()
   form.set('file', new Blob([new Uint8Array(options.audio)], { type: 'audio/wav' }), 'recording.wav')
@@ -36,13 +45,16 @@ export async function transcribeDeepSeekAsr(options: DeepSeekAsrTranscriptionOpt
   const forwardAbort = () => timeout.abort(options.signal.reason)
   options.signal.addEventListener('abort', forwardAbort, { once: true })
   try {
-    const response = await fetch(DEEPSEEK_ASR_ENDPOINT, {
+    const response = await fetch(authorization?.endpoint ?? DEEPSEEK_ASR_ENDPOINT, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${credential}` },
+      headers: authorization?.headers ?? { Authorization: `Bearer ${credential}` },
       body: form,
       redirect: 'manual',
       signal: timeout.signal
     })
+    if (response.status === 401) {
+      try { await authorization?.reject?.() } catch { /* the rejection below decides the outcome */ }
+    }
     const body = await readBoundedText(response, MAX_RESPONSE_BYTES, timeout.signal)
     let parsed: unknown
     try {

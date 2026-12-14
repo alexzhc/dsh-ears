@@ -343,15 +343,17 @@ export class PolishService extends TypertRemoteService {
       // The DeepSeek chat-key switch replaces the standalone ASR key with the
       // dsh chat credential, so the empty-key guard must not run in that mode.
       const useChatCredential = providerEntry.protocol === 'deepseek-asr' && settings.cloudAsrDeepseekUseChatKey
+      const authorization = providerEntry.protocol === 'deepseek-asr' && useChatCredential ? await this.authorizeDeepSeekAsr() : undefined
       const credential = useChatCredential
-        ? await this.resolveDeepseekChatCredential()
+        ? authorization === undefined ? await this.resolveDeepseekChatCredential() : ''
         : cloudAsrCredentialFor(settings)
       if (providerEntry.apiKeyRequired && !useChatCredential && credential === '') throw new EarsError(EARS_ERROR_CODES.asrApiKeyNotConfigured, 'The cloud ASR API key is not configured')
       if (providerEntry.protocol === 'deepseek-asr') {
         const text = await transcribeDeepSeekAsr({
           audio,
           credential,
-          signal
+          signal,
+          ...(authorization === undefined ? {} : { authorization })
         })
         signal.throwIfAborted()
         return remoteTextSuccess(text)
@@ -811,6 +813,7 @@ export class PolishService extends TypertRemoteService {
     // The chat-key switch replaces the standalone ASR key, so readiness follows
     // the dsh chat credential instead of the (deliberately empty) provider key.
     if (settings.cloudAsrProvider === 'deepseek' && settings.cloudAsrDeepseekUseChatKey) {
+      if ((await this.authorizeDeepSeekAsr()) !== undefined) return true
       try {
         const resolved = await this.ctx.credentials.resolve(credentialRef('DEEPSEEK_API_KEY'))
         return (resolved?.value.trim() ?? '') !== ''
@@ -826,6 +829,26 @@ export class PolishService extends TypertRemoteService {
    * ASR. Credentials are resolved per operation so a changed key reaches the
    * next transcription without a restart.
    */
+  /**
+   * DeepSeek account sign-in or API key through DSH's official authorization service.
+   * Returns undefined when the service is absent or has no credential configured.
+   */
+  private async authorizeDeepSeekAsr(): Promise<{ endpoint: string; headers: Readonly<Record<string, string>>; reject?: () => Promise<void> } | undefined> {
+    const auth = (this.ctx as unknown as { get?: (name: string) => any }).get?.('deepseekAuth')
+    if (auth === undefined || typeof auth.authorize !== 'function') return undefined
+    try {
+      const authorization = await auth.authorize({
+        consumer: 'dsh-ears',
+        accepts: ['account', 'api-key'],
+        destination: { path: '/v1/tools/asr' }
+      })
+      if (authorization !== undefined && typeof authorization.endpoint === 'string' && authorization.headers !== undefined) {
+        return { endpoint: authorization.endpoint, headers: authorization.headers, reject: authorization.reject }
+      }
+    } catch { /* fall back to the plugin's own credential path */ }
+    return undefined
+  }
+
   private async resolveDeepseekChatCredential(): Promise<string> {
     const resolved = await this.ctx.credentials.resolve(credentialRef('DEEPSEEK_API_KEY'))
     const value = resolved?.value.trim()
