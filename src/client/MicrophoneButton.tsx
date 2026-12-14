@@ -129,6 +129,15 @@ export function MicrophoneButton({ useInput, inputActions, remote, useEarsSettin
       const sessionId = realtimeRemoteSessionIdRef.current
       realtimeRemoteSessionIdRef.current = null
       if (sessionId !== null) void remote.cancelRealtime(sessionId)
+      // Cancel while starting or still recording: release the request, the capture
+      // session and the level monitor instead of only aborting a transcription.
+      speechSessionRef.current?.abort()
+      speechSessionRef.current = null
+      mediaSessionRef.current?.abort()
+      mediaSessionRef.current = null
+      levelMonitorRef.current?.stop()
+      levelMonitorRef.current = null
+      clearRecordingTimer(recordingTimerRef)
     })
     return () => {
       stop()

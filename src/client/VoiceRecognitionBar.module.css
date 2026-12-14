@@ -135,6 +135,14 @@
   animation: spin 900ms linear infinite;
 }
 
+.controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
 .stop {
   width: 28px;
   min-width: 28px;

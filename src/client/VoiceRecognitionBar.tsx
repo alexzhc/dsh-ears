@@ -61,7 +61,8 @@ export function VoiceRecognitionBar({ voiceSession, t: slotT, earsT }: VoiceReco
   const label = statusLabel(display, t)
   const notice = display.state === 'error' || display.state === 'polish-error' || display.state === 'upstream-error'
   const action = recognitionBarAction(display.state)
-  const actionLabel = action === 'stop' ? t('voiceStop') : action === 'discard' ? t('voiceDiscard') : t('voiceBusy')
+  const stopLabel = t('voiceStop')
+  const discardLabel = t('voiceDiscard')
 
   return (
     <div ref={rootRef} className={styles.root} data-phase={phase} data-state={display.state} aria-hidden={phase === 'exiting'}>
@@ -72,17 +73,30 @@ export function VoiceRecognitionBar({ voiceSession, t: slotT, earsT }: VoiceReco
             <span className={styles.label} title={label}>{label}</span>
             {processing ? <IconLoadingOutlineRegular className={styles.spinner} size={16} /> : notice ? null : <Waveform levels={display.levels} />}
           </div>
-          <Tooltip label={actionLabel} side="top" delayMs={200} portal>
-            <button
-              type="button"
-              className={styles.stop}
-              aria-label={actionLabel}
-              disabled={action === 'busy'}
-              onClick={() => action === 'discard' ? voiceSession.requestCancel() : voiceSession.requestStop()}
-            >
-              {action === 'discard' ? <IconTrashOutlineRegular size={14} /> : <IconStopFillRegular size={16} />}
-            </button>
-          </Tooltip>
+          <div className={styles.controls}>
+            {action === 'stop' ? (
+              <Tooltip label={stopLabel} side="top" delayMs={200} portal>
+                <button
+                  type="button"
+                  className={styles.stop}
+                  aria-label={stopLabel}
+                  onClick={() => voiceSession.requestStop()}
+                >
+                  <IconStopFillRegular size={16} />
+                </button>
+              </Tooltip>
+            ) : null}
+            <Tooltip label={discardLabel} side="top" delayMs={200} portal>
+              <button
+                type="button"
+                className={styles.stop}
+                aria-label={discardLabel}
+                onClick={() => voiceSession.requestCancel()}
+              >
+                <IconTrashOutlineRegular size={14} />
+              </button>
+            </Tooltip>
+          </div>
         </div>
       </div>
     </div>

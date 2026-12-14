@@ -106,10 +106,10 @@ export class VoiceInputSession {
   }
 
   requestCancel(): void {
-    if (!DISCARDABLE_STATES.has(this.snapshot.state)) return
+    if (this.snapshot.state === 'idle') return
     this.epoch += 1
     for (const listener of this.cancelListeners) listener()
-    if (DISCARDABLE_STATES.has(this.snapshot.state)) this.setState('idle')
+    this.setState('idle')
   }
 
   dispose(): void {

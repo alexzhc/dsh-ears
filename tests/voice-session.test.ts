@@ -57,26 +57,26 @@ describe('VoiceInputSession', () => {
     expect(stop).toHaveBeenCalledOnce()
   })
 
-  it('discards an in-flight transcribe or polish and returns to idle', () => {
+  it('cancels recording, transcribing or polishing and returns to idle', () => {
     const session = new VoiceInputSession()
     const cancel = vi.fn()
     session.onCancelRequested(cancel)
 
     session.setState('recording')
     session.requestCancel()
-    expect(cancel).not.toHaveBeenCalled()
-    expect(session.getSnapshot().state).toBe('recording')
+    expect(cancel).toHaveBeenCalledOnce()
+    expect(session.getSnapshot()).toEqual({ state: 'idle', levels: [], detail: '' })
 
     session.setState('transcribing')
     const epoch = session.captureEpoch()
     session.requestCancel()
-    expect(cancel).toHaveBeenCalledOnce()
+    expect(cancel).toHaveBeenCalledTimes(2)
     expect(session.isCurrentEpoch(epoch)).toBe(false)
     expect(session.getSnapshot()).toEqual({ state: 'idle', levels: [], detail: '' })
 
     session.setState('polishing')
     session.requestCancel()
-    expect(cancel).toHaveBeenCalledTimes(2)
+    expect(cancel).toHaveBeenCalledTimes(3)
     expect(session.getSnapshot().state).toBe('idle')
   })
 
