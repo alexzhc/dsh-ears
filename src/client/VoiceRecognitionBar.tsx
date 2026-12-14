@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
 import { IconLoadingOutlineRegular, IconStopFillRegular, IconTrashOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import { fallbackTranslate, type Translate } from './settings-locale.js'
-import { recognitionBarAction, useVoiceInputSession, VOICE_WAVEFORM_SLOTS, type VoiceInputSession } from './voice-session.js'
+import { recognitionBarAction, useVoiceInputSession, type VoiceInputSession } from './voice-session.js'
 import { statusLabel } from './voice-error.js'
 import styles from './VoiceRecognitionBar.module.css'
 
@@ -90,15 +89,19 @@ export function VoiceRecognitionBar({ voiceSession, t: slotT, earsT }: VoiceReco
   )
 }
 
+const WAVEFORM_LINES = 80
+
 function Waveform({ levels }: { readonly levels: readonly number[] }) {
+  const visible = levels.slice(-WAVEFORM_LINES)
+  const padded = [...Array.from({ length: Math.max(0, WAVEFORM_LINES - visible.length) }, () => 0), ...visible]
   return (
-    <span className={styles.waveform} aria-hidden="true">
-      {Array.from({ length: VOICE_WAVEFORM_SLOTS }, (_, index) => {
-        const recorded = index < levels.length
-        const level = levels[index] ?? 0
-        return <i key={index} style={{ '--wave-height': `${1 + Math.round(level * 17)}px`, '--wave-opacity': recorded ? 0.92 : 0.22 } as CSSProperties} />
+    <svg className={styles.waveform} viewBox="0 0 640 40" preserveAspectRatio="none" aria-hidden="true">
+      {padded.map((level, index) => {
+        const height = 1 + Math.min(1, level * 5) * 17
+        const x = index * 8 + 4
+        return <line key={index} x1={x} x2={x} y1={20 - height} y2={20 + height} />
       })}
-    </span>
+    </svg>
   )
 }
 

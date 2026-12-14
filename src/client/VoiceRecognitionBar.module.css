@@ -117,20 +117,16 @@
   width: auto;
   height: 20px;
   flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  gap: clamp(0.5px, 0.1vw, 1px);
-  overflow: hidden;
+  display: block;
   color: var(--dsw-alias-state-business-primary);
+  overflow: hidden;
 }
 
-.waveform i {
-  min-width: 0;
-  height: var(--wave-height);
-  border-radius: 2px;
-  background: currentColor;
-  flex: 1 1 0;
-  opacity: var(--wave-opacity);
+.waveform line {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
 }
 
 .spinner {

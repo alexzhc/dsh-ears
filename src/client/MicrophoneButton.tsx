@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots'
 import type { InputActions, InputState } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconMicrophoneOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import { effectiveRecognitionLanguage, effectiveRecordingSeconds } from '../config.js'
 import { isEarsErrorCode } from '../errors.js'
 import type { EarsSettings } from '../config.js'
@@ -182,7 +182,7 @@ export function MicrophoneButton({ useInput, inputActions, remote, useEarsSettin
           aria-disabled="true"
           className={styles.button}
         >
-          <MicrophoneIcon />
+          <IconMicrophoneOutlineRegular size={18} />
         </button>
       </Tooltip>
     )
@@ -198,7 +198,7 @@ export function MicrophoneButton({ useInput, inputActions, remote, useEarsSettin
           aria-disabled="true"
           className={styles.button}
         >
-          <MicrophoneIcon />
+          <IconMicrophoneOutlineRegular size={18} />
         </button>
       </Tooltip>
     )
@@ -223,7 +223,7 @@ export function MicrophoneButton({ useInput, inputActions, remote, useEarsSettin
           aria-disabled="true"
           className={styles.button}
         >
-          <MicrophoneIcon />
+          <IconMicrophoneOutlineRegular size={18} />
         </button>
       </Tooltip>
     )
@@ -631,7 +631,7 @@ export function MicrophoneButton({ useInput, inputActions, remote, useEarsSettin
         onFocus={prewarmMicrophone}
         onClick={toggle}
       >
-        <MicrophoneIcon />
+        <IconMicrophoneOutlineRegular size={18} />
       </button>
     </Tooltip>
   )
@@ -685,22 +685,3 @@ function micUnavailableTooltip(reason: MicUnavailableReason, backends: readonly 
   return t('backendUnavailable', { detail })
 }
 
-function MicrophoneIcon() {
-  return (
-    <svg aria-hidden="true" fill="none" height="16" viewBox="0 0 16 16" width="16">
-      <path
-        d="M8 1.75a2.25 2.25 0 0 0-2.25 2.25v3.5a2.25 2.25 0 0 0 4.5 0V4A2.25 2.25 0 0 0 8 1.75Z"
-        stroke="currentColor"
-        strokeLinejoin="round"
-        strokeWidth="1.4"
-      />
-      <path
-        d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12.25V14M5.5 14h5"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.4"
-      />
-    </svg>
-  )
-}
